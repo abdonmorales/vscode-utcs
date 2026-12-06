@@ -118,9 +118,7 @@ suite('Marker Service', () => {
 			};
 			const snapshot = () => {
 				// Inspect backing storage because read() hides retained empty maps.
-				// eslint-disable-next-line local/code-no-bracket-notation-for-identifiers
 				const byResource = service['_data']['_byResource'];
-				// eslint-disable-next-line local/code-no-bracket-notation-for-identifiers
 				const byOwner = service['_data']['_byOwner'];
 				return {
 					resources: byResource.size,

@@ -71,7 +71,6 @@ suite('OutputService channel disposal', () => {
 	for (const removeFromRegistry of [false, true]) {
 		test(`does not retain disposal listeners after ${removeFromRegistry ? 'registry removal' : 'channel disposal'}`, () => {
 			registerChannel();
-			// eslint-disable-next-line local/code-no-bracket-notation-for-identifiers -- Inspect service-owned registrations without exposing test-only API.
 			const registrations = service['_store']['_toDispose'];
 			const initialRegistrations = [...registrations];
 			for (let i = 0; i < 3; i++) {

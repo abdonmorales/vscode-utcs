@@ -88,7 +88,6 @@ suite('CopyPasteController - paste edit session', () => {
 				const dataTransfer = new VSDataTransfer();
 				dataTransfer.append('text/plain', createStringDataTransferItem('PLAIN'));
 				// The test editor has no clipboard view, so start the inline paste directly.
-				// eslint-disable-next-line local/code-no-bracket-notation-for-identifiers
 				controller['doPasteInline']([provider], editor.getSelections(), dataTransfer, undefined, undefined);
 				await controller.finishedPaste();
 				if (endInteraction === 'noSelector' || endInteraction === 'singleEdit') {
