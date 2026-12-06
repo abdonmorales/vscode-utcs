@@ -131,15 +131,6 @@ export function getResourceToLoad(
 }
 
 function containsResource(root: URI, resource: URI, uriIdentityService: IUriIdentityService, forcePosixSemantics: boolean): boolean {
-	// Normalize backslashes for other non-file schemes that may target Windows file systems.
-	// Remote resources were already normalized for the remote OS in getResourceToLoad.
-	if (root.scheme !== Schemas.file && root.scheme !== Schemas.vscodeRemote) {
-		const normalizedPath = resource.path.replace(/\\/g, '/');
-		if (normalizedPath !== resource.path) {
-			resource = resource.with({ path: normalizedPath });
-		}
-	}
-
 	if (uriIdentityService.extUri.isEqual(root, resource, /* ignoreFragment */ true)) {
 		return false;
 	}

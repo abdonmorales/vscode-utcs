@@ -19,6 +19,8 @@ import { IMenuService } from '../../../../../platform/actions/common/actions.js'
 import { IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IContextMenuService } from '../../../../../platform/contextview/browser/contextView.js';
 import { TestMenuService } from '../../../../test/browser/workbenchTestServices.js';
+import { IHoverService } from '../../../../../platform/hover/browser/hover.js';
+import { NullHoverService } from '../../../../../platform/hover/test/browser/nullHoverService.js';
 import { CommentMenus } from '../../browser/commentMenus.js';
 import { CommentReply } from '../../browser/commentReply.js';
 import { ICommentService } from '../../browser/commentService.js';
@@ -53,6 +55,7 @@ suite('CommentReply', () => {
 		});
 		instantiationService.stub(IMenuService, new TestMenuService());
 		instantiationService.stub(IContextMenuService, {});
+		instantiationService.stub(IHoverService, NullHoverService);
 		const thread = new class extends mock<CommentThread<IRange>>() {
 			override readonly comments = hasExistingComments ? [{ body: 'Existing comment', uniqueIdInThread: 1, userName: 'Reviewer' }] : [];
 			override readonly canReply = true;
