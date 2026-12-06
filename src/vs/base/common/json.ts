@@ -1324,3 +1324,12 @@ export function getNodeType(value: unknown): NodeType {
 		default: return 'null';
 	}
 }
+
+/**
+ * Sets an own data property on an object. Unlike a plain assignment, this never
+ * invokes inherited setters, so keys such as `__proto__` cannot change the
+ * object's prototype.
+ */
+export function setObjectProperty(obj: object, key: string, value: unknown): void {
+	Object.defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
+}

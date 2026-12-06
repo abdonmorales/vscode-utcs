@@ -1368,7 +1368,6 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		return ids;
 	}
 
-++ b/src/vs/base/test/browser/ui/tree/asyncDataTree.test.ts
 	protected render(node: IAsyncDataTreeNode<TInput, T>, viewStateContext?: IAsyncDataTreeViewStateContext<TInput, T>, options?: IAsyncDataTreeUpdateChildrenOptions<T>): void {
 		const children = node.children.map(node => this.asTreeElement(node, viewStateContext));
 		const objectTreeOptions: IObjectTreeSetChildrenOptions<IAsyncDataTreeNode<TInput, T>> | undefined = options && {

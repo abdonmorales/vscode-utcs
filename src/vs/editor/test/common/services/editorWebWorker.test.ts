@@ -14,7 +14,7 @@ import { createTextModel } from '../testTextModel.js';
 
 suite('EditorWebWorker', () => {
 
-	ensureNoDisposablesAreLeakedInTestSuite();
+	const store = ensureNoDisposablesAreLeakedInTestSuite();
 
 	class WorkerWithModels extends EditorWorker {
 

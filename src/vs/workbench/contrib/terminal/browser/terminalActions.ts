@@ -1624,12 +1624,10 @@ export async function createNewTerminal(c: ITerminalServicesCollection, accessor
 			eventOrOptions.location = { viewColumn: editorGroupToColumn(editorGroupsService, editorGroupsService.activeGroup) };
 		}
 
-		const resolvedLocation = await c.service.resolveLocation(eventOrOptions.location) ?? c.configService.defaultLocation;
-		const panelDefaultCwd = resolvedLocation === TerminalLocation.Panel ? c.service.getPanelDefaultCwd() : undefined;
 		let instance: ITerminalInstance | undefined;
-		if (eventOrOptions.cwd || panelDefaultCwd || folders.length <= 1) {
+		if (folders.length <= 1) {
 			// Allow terminal service to handle the path when there is only a
-			// single root or a context-specific default is available.
+			// single root
 			instance = await c.service.createTerminal(eventOrOptions);
 		} else {
 			const cwd = (await instantiationService.invokeFunction(pickTerminalCwd))?.cwd;

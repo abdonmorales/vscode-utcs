@@ -184,6 +184,16 @@ export class AccessibleContentProvider extends Disposable implements IAccessible
 	) {
 		super();
 	}
+
+	/** Called once when this provider is disposed. */
+	onDispose?: () => void;
+
+	override dispose(): void {
+		const onDispose = this.onDispose;
+		this.onDispose = undefined;
+		onDispose?.();
+		super.dispose();
+	}
 }
 
 export function isIAccessibleViewContentProvider(obj: unknown): obj is IAccessibleViewContentProvider {
