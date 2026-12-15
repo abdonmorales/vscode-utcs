@@ -7,6 +7,7 @@ import { DisposableStore } from '../../../../../base/common/lifecycle.js';
 import { IMarkdownString } from '../../../../../base/common/htmlContent.js';
 import { localize, localize2 } from '../../../../../nls.js';
 import { Action2, MenuId, registerAction2 } from '../../../../../platform/actions/common/actions.js';
+import { CommandsRegistry } from '../../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IQuickInputService, IQuickPickItem } from '../../../../../platform/quickinput/common/quickInput.js';
@@ -134,5 +135,19 @@ registerAction2(class ShowChatTerminalsAction extends Action2 {
 		}));
 		disposables.add(quickPick.onDidHide(() => disposables.dispose()));
 		quickPick.show();
+	}
+});
+
+/**
+ * Reveals and focuses the terminal that a chat request with the given terminal execution id runs
+ * in. The question carousel in chat runs this to jump to the terminal it is asking about.
+ */
+CommandsRegistry.registerCommand(TerminalChatCommandId.FocusTerminalByExecutionId, async (accessor, executionId: string) => {
+	const instance = accessor.get(ITerminalChatService).getTerminalInstanceByExecutionId(executionId);
+	if (instance) {
+		const terminalService = accessor.get(ITerminalService);
+		terminalService.setActiveInstance(instance);
+		await terminalService.revealActiveTerminal();
+		instance.focus();
 	}
 });

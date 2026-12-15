@@ -12,7 +12,10 @@ import '../../browser/terminalChatActions.js';
 suite('TerminalChatActions', () => {
 	ensureNoDisposablesAreLeakedInTestSuite();
 
-	test('registers the command run by the chat entry in the terminal tabs list', () => {
-		assert.ok(CommandsRegistry.getCommand(TerminalChatCommandId.ViewHiddenChatTerminals));
+	test('registers the commands that the terminal tabs list and chat questions run', () => {
+		assert.deepStrictEqual([
+			!!CommandsRegistry.getCommand(TerminalChatCommandId.ViewHiddenChatTerminals),
+			!!CommandsRegistry.getCommand(TerminalChatCommandId.FocusTerminalByExecutionId),
+		], [true, true]);
 	});
 });

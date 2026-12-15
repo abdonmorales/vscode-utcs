@@ -8,6 +8,7 @@ import { RawContextKey } from '../../../../../platform/contextkey/common/context
 
 export const enum TerminalChatCommandId {
 	ViewHiddenChatTerminals = 'workbench.action.terminal.chat.viewHiddenChatTerminals',
+	FocusTerminalByExecutionId = 'workbench.action.terminal.chat.focusTerminalByExecutionId',
 }
 
 /**
