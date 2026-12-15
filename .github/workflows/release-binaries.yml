@@ -95,10 +95,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # Only the notes directory is needed here, so skip the full checkout.
-      - name: Checkout release notes at target tag
+      # Notes come from the dispatched commit rather than the tag, so a
+      # rebuild of an existing release can correct them too.
+      - name: Checkout release notes
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.tag.outputs.ref }}
+          ref: ${{ github.sha }}
           sparse-checkout: .github/release-notes
           sparse-checkout-cone-mode: false
 
@@ -119,6 +121,8 @@ jobs:
             else
               gh release create "$TAG" --repo "${{ github.repository }}" --title "$TAG" "${TARGET[@]}" --generate-notes
             fi
+          elif [ -f "$NOTES" ]; then
+            gh release edit "$TAG" --repo "${{ github.repository }}" --notes-file "$NOTES"
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
