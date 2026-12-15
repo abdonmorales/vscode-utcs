@@ -9,24 +9,18 @@ import { ResourceMap } from '../../../../../base/common/map.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { IAhpTerminalCommandSource, IChatTerminalOutputSource, IChatTerminalToolProgressPart, ITerminalChatService, ITerminalInstance, ITerminalService } from '../../../terminal/browser/terminal.js';
-import { IContextKey, IContextKeyService, RawContextKey } from '../../../../../platform/contextkey/common/contextkey.js';
-import { localize } from '../../../../../nls.js';
+import { IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
 import { IChatService } from '../../../chat/common/chatService/chatService.js';
 import type { ToolConfirmationAction } from '../../../chat/common/tools/languageModelToolsService.js';
 import { LocalChatSessionUri } from '../../../chat/common/model/chatUri.js';
 import { isNumber, isString } from '../../../../../base/common/types.js';
+import { TerminalChatContextKeys } from './terminalChat.js';
 
 const enum StorageKeys {
 	ToolSessionMappings = 'terminalChat.toolSessionMappings',
 	CommandIdMappings = 'terminalChat.commandIdMappings'
 }
-
-// Keep in sync with `TerminalContribContextKeyStrings` in terminalContribExports.ts, which
-// the terminal view reads.
-const hasChatTerminals = new RawContextKey<boolean>('hasChatTerminals', false, localize('terminalHasChatTerminals', "Whether there are any chat terminals."));
-const hasHiddenChatTerminals = new RawContextKey<boolean>('hasHiddenChatTerminals', false, localize('terminalHasHiddenChatTerminals', "Whether there are any hidden chat terminals."));
-
 
 /**
  * Used to manage chat tool invocations and the underlying terminal instances they create/use.
@@ -89,8 +83,8 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 	) {
 		super();
 
-		this._hasToolTerminalContext = hasChatTerminals.bindTo(this._contextKeyService);
-		this._hasHiddenToolTerminalContext = hasHiddenChatTerminals.bindTo(this._contextKeyService);
+		this._hasToolTerminalContext = TerminalChatContextKeys.hasChatTerminals.bindTo(this._contextKeyService);
+		this._hasHiddenToolTerminalContext = TerminalChatContextKeys.hasHiddenChatTerminals.bindTo(this._contextKeyService);
 
 		this._restoreFromStorage();
 

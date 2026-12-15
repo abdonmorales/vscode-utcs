@@ -6,5 +6,6 @@
 import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
 import { ITerminalChatService } from '../../../terminal/browser/terminal.js';
 import { TerminalChatService } from './terminalChatService.js';
+import './terminalChatActions.js';
 
 registerSingleton(ITerminalChatService, TerminalChatService, InstantiationType.Delayed);
