@@ -141,31 +141,38 @@ jobs:
             gulp_task: vscode-darwin-x64
             build_dir: VSCode-darwin-x64
             kind: dmg
-          - os: ubuntu-latest
+          # Pinned rather than ubuntu-latest so the image can't move under the
+          # build; x64 native modules are built against a glibc 2.28 sysroot
+          # anyway (see "Set up glibc 2.28 toolchain").
+          - os: ubuntu-24.04
             gulp_task: vscode-linux-x64
             build_dir: VSCode-linux-x64
             kind: appimage
             appimage_arch: x86_64
+            max_glibc: '2.28'
           - os: ubuntu-24.04-arm
             gulp_task: vscode-linux-arm64
             build_dir: VSCode-linux-arm64
             kind: appimage
             appimage_arch: aarch64
+            max_glibc: '2.39'
           # Linux servers for SSH remotes (Open Remote - SSH downloads the
           # one matching the client via product.json#serverDownloadUrlTemplate).
           # Not the -min variants: like the desktop builds above, the server is
           # built without property mangling, which rejects tests picked from
           # upstream (upstream no longer mangles, so it does not guard them).
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             gulp_task: vscode-reh-linux-x64
             build_dir: vscode-reh-linux-x64
             kind: server
             server_arch: x64
+            max_glibc: '2.28'
           - os: ubuntu-24.04-arm
             gulp_task: vscode-reh-linux-arm64
             build_dir: vscode-reh-linux-arm64
             kind: server
             server_arch: arm64
+            max_glibc: '2.39'
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -196,6 +203,60 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libkrb5-dev libxkbfile-dev libx11-dev libsecret-1-dev fakeroot
 
+      # Native modules link against the glibc of the machine that compiles
+      # them. Built on a current Ubuntu image they need glibc 2.42, so the
+      # pty host (and with it every terminal) failed to start on Ubuntu 24.04,
+      # the lab machines and most other distros. Compile them against the same
+      # glibc 2.28 sysroot that upstream VS Code uses instead. Its compiler is
+      # an x86_64 binary, so the arm64 jobs keep the pinned 24.04 image's.
+      - name: Set up glibc 2.28 toolchain (Linux x64)
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        run: |
+          set -euo pipefail
+          NAME=x86_64-linux-gnu-glibc-2.28-gcc-10.5.0
+          VERSION="$(grep -oE "const version = '[^']+'" build/linux/debian/install-sysroot.ts | cut -d"'" -f2)"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/$NAME.tar.gz" \
+            "https://github.com/Microsoft/vscode-linux-build-agent/releases/download/v${VERSION}/${NAME}.tar.gz"
+          (cd "$RUNNER_TEMP" && grep -E "  ${NAME}\.tar\.gz$" "$GITHUB_WORKSPACE/build/checksums/vscode-sysroot.txt" | sha256sum -c -)
+          mkdir -p "$RUNNER_TEMP/sysroot"
+          tar -xzf "$RUNNER_TEMP/$NAME.tar.gz" -C "$RUNNER_TEMP/sysroot"
+          TOOLCHAIN="$RUNNER_TEMP/sysroot/x86_64-linux-gnu"
+          SYSROOT="$TOOLCHAIN/x86_64-linux-gnu/sysroot"
+
+          # gcc 10 spells C++20 as gnu++2a (as upstream's setup-env.sh does).
+          # build/npm/preinstall.ts patches the Electron headers for gcc 10.
+          mkdir -p "$HOME/.gyp"
+          cat > "$HOME/.gyp/include.gypi" <<'GYPI'
+          {
+            "target_defaults": {
+              "conditions": [
+                ["OS=='linux'", {
+                  'cflags_cc!': [ '-std=gnu++20' ],
+                  'cflags_cc': [ '-std=gnu++2a' ],
+                }]
+              ]
+            }
+          }
+          GYPI
+
+          {
+            echo "CC=$TOOLCHAIN/bin/x86_64-linux-gnu-gcc"
+            echo "CXX=$TOOLCHAIN/bin/x86_64-linux-gnu-g++"
+            echo "CXXFLAGS=--sysroot=$SYSROOT"
+            echo "LDFLAGS=--sysroot=$SYSROOT -L$SYSROOT/usr/lib/x86_64-linux-gnu -L$SYSROOT/lib/x86_64-linux-gnu"
+            # build/npm/postinstall.ts builds remote/ (the SSH server) with these
+            echo "VSCODE_REMOTE_CC=$TOOLCHAIN/bin/x86_64-linux-gnu-gcc"
+            echo "VSCODE_REMOTE_CXX=$TOOLCHAIN/bin/x86_64-linux-gnu-g++"
+            echo "VSCODE_REMOTE_CXXFLAGS=--sysroot=$SYSROOT"
+            echo "VSCODE_REMOTE_LDFLAGS=--sysroot=$SYSROOT -L$SYSROOT/usr/lib/x86_64-linux-gnu -L$SYSROOT/lib/x86_64-linux-gnu"
+          } >> "$GITHUB_ENV"
+
+          # npm ci builds the dependencies' native modules before it runs the
+          # root preinstall, so download and patch the headers first, as
+          # upstream's pipeline does. Export the toolchain for this step too.
+          export CC="$TOOLCHAIN/bin/x86_64-linux-gnu-gcc" CXX="$TOOLCHAIN/bin/x86_64-linux-gnu-g++"
+          node build/npm/preinstall.ts
+
       - name: Locate Visual Studio (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -223,6 +284,25 @@ jobs:
 
       - name: Build ${{ matrix.gulp_task }}
         run: npm run gulp ${{ matrix.gulp_task }}
+
+      # Fail rather than publish a build whose native modules can't load on
+      # the distros we target (see "Set up glibc 2.28 toolchain").
+      - name: Check native module glibc requirements (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          MAX="${{ matrix.max_glibc }}"
+          BUILD="$(dirname "$PWD")/${{ matrix.build_dir }}"
+          BAD=0
+          while IFS= read -r -d '' f; do
+            NEED="$(objdump -T "$f" 2>/dev/null | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sed 's/^GLIBC_//' | sort -Vu | tail -1 || true)"
+            [ -n "$NEED" ] || continue
+            if [ "$(printf '%s\n%s\n' "$NEED" "$MAX" | sort -V | tail -1)" != "$MAX" ]; then
+              echo "::error::${f#"$BUILD"/} needs glibc $NEED, newer than $MAX"
+              BAD=1
+            fi
+          done < <(find "$BUILD" -type f -name '*.node' -print0)
+          exit $BAD
 
       # ---------------------------------------------------------------- Windows
       - name: Build Windows installer (.exe)
